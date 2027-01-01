@@ -1,0 +1,36 @@
+// Les boss. Cinq gestes, cinq réponses : chacune repose sur une caractéristique. On apprend en perdant, on passe les paliers en s'entraînant.
+export const REPONSES = { frappe: ['Frapper', 'force', 2], esquive: ['Esquiver', 'agilite', 1], garde: ['Tenir', 'endurance', 1], lire: ['Contrer', 'maitrise', 1], respire: ['Respirer', 'souffle', -3] };
+export const GESTES = { lourd: ['Coup lourd', 'esquive'], rafale: ['Rafale', 'garde'], feinte: ['Feinte', 'lire'], creux: ['Ouverture', 'frappe'], onde: ['Étouffement', 'respire'] };
+export const BOSS = {
+  horloge: { n: 'Le Gardien des Heures', k: ['force', 'agilite'], g: { lourd: 'La grande aiguille monte, monte, et s’arrête à la verticale.', rafale: 'Les secondes se mettent à tomber, l’une après l’autre, très vite.', feinte: 'Le balancier part à gauche. Le cadran, lui, regarde à droite.', creux: 'Un rouage grippe. Tout son côté s’immobilise.', onde: 'Le tic-tac ralentit, et ta poitrine ralentit avec lui.' }, pal: [['rafale', 'creux', 'lourd', 'rafale', 'creux', 'onde'], ['lourd', 'feinte', 'creux', 'onde', 'rafale', 'creux', 'lourd'], ['feinte', 'lourd', 'rafale', 'creux', 'feinte', 'onde', 'lourd', 'creux']] },
+  craie: { n: 'Blanche-Fissure', k: ['agilite', 'maitrise'], g: { lourd: 'Au-dessus de toi, un bloc entier se décolle sans bruit.', rafale: 'Des éclats de roche crépitent et rebondissent partout.', feinte: 'Une belle prise apparaît, juste là, un peu trop parfaite.', creux: 'Une fissure sombre s’ouvre en travers de son front.', onde: 'La poussière blanche monte et remplit l’air.' }, pal: [['feinte', 'creux', 'rafale', 'lourd', 'creux', 'onde'], ['rafale', 'lourd', 'feinte', 'creux', 'onde', 'lourd', 'creux'], ['lourd', 'feinte', 'rafale', 'onde', 'creux', 'feinte', 'lourd', 'creux']] },
+  dormeur: { n: 'Le Grand Dormeur', k: ['souffle', 'force'], g: { lourd: 'Il se retourne dans son lit. Son lit, c’est la vallée.', rafale: 'Il grince des dents, et la falaise se hérisse.', feinte: 'Il murmure ton nom, d’une voix parfaitement éveillée.', creux: 'Un ronflement se coince. La montagne retient son souffle.', onde: 'Il bâille. Toute la paroi se met à peser.' }, pal: [['onde', 'rafale', 'creux', 'onde', 'lourd', 'creux'], ['rafale', 'onde', 'feinte', 'lourd', 'creux', 'onde', 'creux'], ['onde', 'lourd', 'rafale', 'feinte', 'creux', 'onde', 'rafale', 'creux']] },
+  brakka: { n: 'Brakka, dieu des Poings', k: ['force', 'endurance'], g: { lourd: '« PORTE. » Ses deux poings se lèvent vers le ciel.', rafale: '« TIENS. » Il avance, à petits coups, sans s’arrêter.', feinte: '« REGARDE. » Il montre le ciel du doigt, avec beaucoup d’intérêt.', creux: 'Il rit si fort qu’il doit se tenir les côtes.', onde: 'Il inspire, et il n’y a soudain plus d’air pour deux.' }, pal: [['lourd', 'rafale', 'creux', 'rafale', 'feinte', 'creux'], ['rafale', 'lourd', 'onde', 'creux', 'rafale', 'feinte', 'creux'], ['lourd', 'rafale', 'feinte', 'rafale', 'creux', 'onde', 'lourd', 'creux']] },
+  askar: { n: 'La Torpeur', k: ['endurance', 'souffle', 'maitrise'], g: { lourd: '« Demain. » Le mot se dresse au-dessus de toi comme une vague.', rafale: '« À quoi bon, à quoi bon, à quoi bon, à quoi bon. »', feinte: '« Tu as raison, je m’en vais. » Elle ne s’en va pas.', creux: 'Un instant, son visage n’est plus le tien. Elle a l’air perdue.', onde: '« Repose-toi. » Et tout ton corps est d’accord.' }, pal: [['onde', 'feinte', 'creux', 'rafale', 'lourd', 'creux'], ['rafale', 'feinte', 'onde', 'creux', 'lourd', 'rafale', 'creux'], ['feinte', 'onde', 'lourd', 'feinte', 'creux', 'rafale', 'onde', 'creux'], ['onde', 'rafale', 'feinte', 'lourd', 'onde', 'creux', 'rafale', 'feinte', 'creux']] }
+};
+const STATS = ['force', 'endurance', 'maitrise', 'souffle', 'agilite'];
+export const VIE = 60, VIEB = 62;
+
+// Exigences de chaque palier, fixées à la première rencontre : ton niveau du jour, plus quelques semaines d'entraînement.
+export function exigences(id, stat, gain, cycle = 0, vif = 0, pts = null) {
+  // Un boss ne réclame que des qualités que tu travailles : qui ne fait que courir n'est pas bloqué par la force
+  const B = BOSS[id], tot = pts ? STATS.reduce((a, s) => a + (pts[s] || 0), 0) : 0, tr = s => !tot || (pts[s] || 0) >= tot * .04, K = B.k.filter(tr), cles = K.length ? K : [...STATS].sort((a, b) => pts[b] - pts[a]).slice(0, 2).filter(tr);
+  return B.pal.map((_, i) => { const r = {}; for (const s of STATS) { const cle = cles.includes(s), g = vif ? Math.max(.4, (gain[s] || 0) * .3) : Math.max(.9, gain[s] || 0); r[s] = Math.max(1, Math.round(stat[s] * (1 + cycle * .05) + (cle ? g * [0, .8, 1.5, 2.2][i] : 0)) + (cle && i && !vif ? 1 : 0)); } return r; });
+}
+export function debut(id, req, pal, pv = [], vu = {}) { const mx = pv.includes('gourde') ? 6 : 5; return { id, req, pal, pv, vu: { ...vu }, hp: VIE, br: mx, mx, bhp: VIEB, i: 0, tour: 0, lourd: 1, prise: 1, second: pv.includes('second') ? 1 : 0, ouv: 0, fin: null, manque: {} }; }
+export const geste = c => { const P = BOSS[c.id].pal[c.pal]; return P[c.i % P.length]; };
+export function jouer(c, a, stat) {
+  c = { ...c, vu: { ...c.vu }, manque: { ...c.manque } }; const g = geste(c), [, s, cout] = REPONSES[a], req = c.req[c.pal], r = Math.min(1.3, stat[s] / req[s]), juste = GESTES[g][1] === a, force = 1 + c.pal * .12 + Math.max(0, c.tour - 11) * .12; let dg = 0, coup = 0, txt = '', vide = false; c.vu[g] = 1;
+  if (cout > c.br) vide = true; else c.br = Math.min(c.mx, c.br - cout);
+  if (r < .995 && juste) c.manque[s] = req[s];
+  const rf = Math.min(1.3, stat.force / req.force), arme = x => x >= 1 ? x : x ** 4;
+  if (vide) { dg = 17 * force; txt = 'À bout de souffle, tu ne finis pas ton geste.'; c.br = Math.min(c.mx, c.br + 1); }
+  else if (juste) {
+    dg = r >= .995 ? 0 : 30 * (1 - r) * force + 3; if (a === 'frappe') { let m = 1 + .45 * c.ouv, x = arme(rf); if (c.pv.includes('lourd') && c.lourd) { c.lourd = 0; m *= 1.5; x = Math.max(1, rf); } coup = 15 * x * m; c.ouv = 0; txt = rf < .995 && x < 1 ? 'Ton coup porte, mais son armure en avale une bonne partie.' : 'Ton coup porte, en plein.'; if (rf < .995) c.manque.force = req.force; }
+    else { coup = 5.5 * arme(r); c.ouv = Math.min(2, c.ouv + 1); txt = { esquive: 'Tu n’es déjà plus là.', garde: 'Tu plies, tu ne cèdes pas.', lire: 'Tu l’avais vu venir, et tu réponds.', respire: 'Tu respires, et l’air revient.' }[a] + (r < .995 ? ' Mais c’était trop juste, tu encaisses un peu.' : ''); }
+  } else { dg = (a === 'respire' ? 12 : g === 'creux' ? 0 : 18) * force; if (a === 'frappe') { coup = 5 * arme(rf); c.ouv = 0; } txt = g === 'creux' ? 'L’occasion passe. Il se reprend.' : 'Mauvaise réponse. Tu prends le coup de plein fouet.'; if (dg && c.pv.includes('prise') && c.prise) { c.prise = 0; dg = 0; txt = 'Tu te trompes, mais tes doigts trouvent une prise. Aucun mal.'; } }
+  c.hp -= dg; c.bhp -= coup; c.i++; c.tour++; c.dernier = { g, a, juste, dg: Math.round(dg), coup: Math.round(coup), txt, vide };
+  if (c.bhp <= 0) { c.pal++; if (c.pal >= BOSS[c.id].pal.length) c.fin = 'gagne'; else { c.bhp = VIEB; c.i = 0; c.tour = 0; c.lourd = c.prise = 1; c.ouv = 0; c.hp = Math.min(VIE, c.hp + 22); c.br = c.mx; c.palier = 1; } }
+  else { c.palier = 0; if (c.hp <= 0) { if (c.second) { c.second = 0; c.hp = VIE * .45; c.releve = 1; } else c.fin = 'perdu'; } else c.releve = 0; }
+  return c;
+}

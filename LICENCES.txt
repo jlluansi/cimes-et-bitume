@@ -1,0 +1,3 @@
+Cimes et Bitume utilise :
+- three.js (r180), licence MIT, © 2010-2025 three.js authors, https://threejs.org
+- Archivo, police d'Omnibus-Type, licence SIL Open Font License 1.1, https://openfontlicense.org
