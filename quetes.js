@@ -25,10 +25,15 @@ export const ouverte = (z, r) => z === 'ventre' ? '' : z === 'deffence' ? r.mor.
 export function affiches(p, r) {
   const L = []; for (const [id, Q] of Object.entries(QUETES)) { if (Q.auto || r.fin[id]) continue; const ici = Q.z === r.zone || (Q.z === 'partout' && r.f.ventre_fini), vitrine = !ici && Q.aussi === r.zone; if (!ici && !vitrine) continue; const bl = Q.bloc?.(r) || (vitrine ? ouverte(Q.z, r) || `L’affiche vient d’ailleurs. Il faut aller là-bas : ${ZONES[Q.z]?.n || ''}.` : ''); L.push({ id, Q, bl, loin: vitrine && !Q.bloc && !ouverte(Q.z, r) ? Q.z : null }); } return L.sort((a, b) => !!a.bl - !!b.bl || (a.Q.grand || 0) - (b.Q.grand || 0));
 }
+// L'affiche spéciale du moment : une seule histoire à la fois, et seulement quand le joueur a réussi assez de missions
+const DES = { chevre: 3, mur: 5, poele: 8 };
+export function speciales(p, r, M) { if (!p.passe) return []; const L = affiches(p, r).filter(x => !x.bl && M >= (DES[x.id] || 0)); return L.slice(0, 2); }
+// Combien de missions encore avant la prochaine affiche spéciale (0 : aucune n'attend)
+export const attente = (p, r, M) => { if (!p.passe) return 0; const L = affiches(p, r).filter(x => !x.bl && M < (DES[x.id] || 0)).map(x => DES[x.id] - M); return L.length ? Math.min(...L) : 0; };
 // L'endroit qui va s'éteindre : d'abord dans la zone où l'on est
 export const prochain = (p, r) => { const K = Object.keys(ENDROITS).filter(k => !(p.eteints || []).some(e => e.id === k)); return K.find(k => ENDROITS[k].z === r.zone) || K[0] || null; };
 // Pour les essais : joue l'histoire toute seule jusqu'à un chapitre, en prenant toujours le premier choix possible
-const ORDRE = ['soir', 'chevre', 'poele', 'v-olympiades', 'lampe', 'v-cercle', 'feu', 'v-deblais', 'ble', 'caisse', 'v-deffence', 'assemblee'];
+const ORDRE = ['chevre', 'poele', 'v-olympiades', 'lampe', 'v-cercle', 'feu', 'v-deblais', 'ble', 'caisse', 'v-deffence', 'assemblee'];
 export const CHAPITRES = { sortie: ['La sortie du Ventre', (p, r) => r.f.ventre_fini && !p.cours], ancetre: ['Ce qu’Olympe a trouvé', p => p.cours?.q === 'ancetre'], caisse: ['La caisse', p => p.cours?.q === 'caisse'], deffence: ['La Deffence', (p, r) => r.zone === 'deffence' && !p.cours], dernier: ['Le dernier choix', p => p.cours?.q === 'assemblee' && p.cours.n === 'g'] };
 export function jusqua(p, cle, d) {
   for (let i = 0; i < 400; i++) { const r = recit(p); if (CHAPITRES[cle][1](p, r)) { if (p.cours) p.cours.leg = null; return true; } if (p.cours?.rep) p.cours = null; if (!p.cours) { const q = ORDRE.find(k => !r.fin[k]); if (!q) return false; commencer(p, q); continue; } const N = QUETES[p.cours.q].e[p.cours.n]; if (N.boss) p.boss[N.boss] = { n: 0, req: [], pal: 3, essais: 1, vu: {}, ...(p.boss[N.boss] || {}), gagne: d }; passer(p, choix(N, r) ? 0 : null, d); } return false;

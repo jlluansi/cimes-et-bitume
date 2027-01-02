@@ -1,7 +1,7 @@
 // Lecture, nettoyage et sauvegarde. Une seule écriture à la fois par document.
 import { iso, day, monday, COT, SALLE, STYLES, FOCUS, SPORT, ARTICLES } from './regles.js';
 import { TONS, PEAUX, CHEVEUX } from './perso.js';
-import { PASSES, QUETES, ENDROITS, POUVOIRS } from './histoire.js';
+import { PASSES, QUETES, ENDROITS, POUVOIRS, CARNET } from './histoire.js';
 import { TEST } from './mode.js';
 export const clone = o => JSON.parse(JSON.stringify(o));
 const N = (v, a = 0, b = 1e5) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a; }, J = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v), TX = (v, n) => String(v ?? '').slice(0, n);
@@ -16,16 +16,17 @@ export function seance(id, s) {
   const ech = s.ech || (s.asc && !s.gr ? 'fr' : 'salle');
   return { id, t: s.t, d: s.d, ts: N(s.ts, 0, 1e14), log: N(s.log, 0, 1e14), hh: s.hh == null ? null : N(s.hh, 0, 23), dur: N(s.dur, 0, 1440), feel: N(s.feel, 0, 5), km: N(s.km, 0, 500), dplus: N(s.dplus ?? s.dp, 0, 2e4), kind: s.kind === 'voie' ? 'voie' : 'bloc', nb: N(s.nb, 0, 500), h: N(s.h, 0, 500), ech: ech === 'fr' ? 'fr' : 'salle', natif: s.natif || s.ech ? 1 : 0, gr: s.t === 'climb' ? reussites(s, ech) : [], focus: (Array.isArray(s.focus) ? s.focus : []).filter(f => FOCUS[f]), ex: (Array.isArray(s.ex) ? s.ex : []).slice(0, 60).map(e => ({ n: TX(e.n, 60), s: N(e.s, 0, 99), r: N(e.r, 0, 9999), c: N(e.c, 0, 999) })), note: TX(s.note, 600), cal: N(s.cal, 0, 2e4), eff: N(s.eff, 0, 2000), hr: N(s.hr, 0, 250), hm: N(s.hm, 0, 260), n: TX(s.n, 80), sid: s.sid ? TX(s.sid, 30) : undefined };
 }
-// Une partie de l'ancienne histoire : les séances, le rythme et le nom restent, l'aventure recommence
+// Une partie de la toute première version : les séances et le nom restent, l'aventure recommence
 export const ancienne = p => !p.v || p.v < 3;
+// Une partie « test 2 » continue : son histoire, ses vêtements et son nom restent, les missions s'ajoutent
+function versV4(o) { if (o.v >= 4) return o; const n = Object.keys(o.h || []).length ? new Set((o.h || []).filter(e => e.q && !/^(soir|v-)/.test(e.q)).map(e => e.q)).size : 0; return { ...o, v: 4, base: 8 + n, pal: 8, carnet: ['dette', 'nourrice', 'liquidation', 'deblais', 'coeur'], cours: o.cours?.q === 'soir' ? null : o.cours, bonus: (o.bonus || 0) + 150, inv: [...(o.inv || []), ...Object.keys(o.achats || {}).filter(k => !k.startsWith('pouv:'))], achats: {} }; }
 export function profil(p) {
-  const o = clone(p), A = v => Array.isArray(v) ? v : [], O = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, NO = (v, a, b) => Object.fromEntries(Object.entries(O(v)).map(([k, x]) => [k, N(x, a, b)])), c = O(o.cours), ok = c.rep ? ENDROITS[c.rep] && c.leg : QUETES[c.q]?.e[c.n], l = look(o.look);
-  return { v: 3, name: TX(o.name || 'Anselme', 20), created: J(o.created) ? o.created : iso(), look: l, genre: l.genre, passe: PASSES[o.passe] ? o.passe : 'messager', goals: A(o.goals).filter(g => J(g.w)).map(g => ({ w: g.w, n: N(g.n, 1, 21) })), pause: A(o.pause).filter(J), tales: A(o.tales).filter(J), inv: A(o.inv).map(String), pouv: A(o.pouv).filter(k => POUVOIRS[k]), equip: A(o.equip).filter(k => POUVOIRS[k]).slice(0, 2), achats: NO(o.achats, 0, 1e4), primes: NO(o.primes, 0, 1e4), contrats: A(o.contrats).filter(x => J(x.w)), poids: A(o.poids).filter(x => J(x.d)).map(x => ({ d: x.d, kg: N(x.kg, 20, 300) })),
-    h: A(o.h).filter(e => e.z || QUETES[e.q]?.e[e.n]), cours: ok ? c : null, boss: O(o.boss), eteints: A(o.eteints).filter(e => ENDROITS[e.id]), partie: o.partie || '', verse: N(o.verse, 0, 1e6), fins: A(o.fins), bonus: N(o.bonus ?? 0, -1e5, 1e5), essai: o.essai ? 1 : 0, lecture: o.lecture ? 1 : 0, jour: N(o.jour, 0, 5000), graine: TX(o.graine, 12), vus: O(o.vus) };
+  const o = versV4(clone(p)), A = v => Array.isArray(v) ? v : [], O = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, NO = (v, a, b) => Object.fromEntries(Object.entries(O(v)).map(([k, x]) => [k, N(x, a, b)])), c = O(o.cours), ok = c.rep ? ENDROITS[c.rep] && c.leg : QUETES[c.q]?.e[c.n], l = look(o.look);
+  return { v: 4, name: TX(o.name, 20), created: J(o.created) ? o.created : iso(), look: l, genre: l.genre, passe: PASSES[o.passe] ? o.passe : '', goals: A(o.goals).filter(g => J(g.w)).map(g => ({ w: g.w, n: N(g.n, 1, 21) })), pause: A(o.pause).filter(J), tales: A(o.tales).filter(J), inv: A(o.inv).map(String), pouv: A(o.pouv).filter(k => POUVOIRS[k]), equip: A(o.equip).filter(k => POUVOIRS[k]).slice(0, 2), achats: NO(o.achats, 0, 1e4), primes: NO(o.primes, 0, 1e4), poids: A(o.poids).filter(x => J(x.d)).map(x => ({ d: x.d, kg: N(x.kg, 20, 300) })),
+    h: A(o.h).filter(e => e.z || QUETES[e.q]?.e[e.n]), cours: ok ? c : null, boss: O(o.boss), eteints: A(o.eteints).filter(e => ENDROITS[e.id]), partie: o.partie || '', verse: N(o.verse, 0, 1e6), fins: A(o.fins), bonus: N(o.bonus ?? 0, -1e5, 1e5), essai: o.essai ? 1 : 0, lecture: o.lecture ? 1 : 0, jour: N(o.jour, 0, 5000), graine: TX(o.graine, 12), vus: O(o.vus), missions: A(o.missions).filter(m => m.cat && m.k && J(m.fin)), base: N(o.base, 0, 99), pal: N(o.pal, 0, 99), carnet: A(o.carnet).filter(k => CARNET[k]), lu: O(o.lu), tour: O(o.tour), gel: J(o.gel) ? o.gel : '' };
 }
-// Une nouvelle partie. vieux : l'ancien profil, dont on garde le rythme, les dates et le poids
-export function nouveau(name, l, passe, n, essai, vieux) { const P = PASSES[passe], g = vieux?.goals?.length ? vieux.goals : [{ w: monday(iso()), n }]; return profil({ name, look: l, passe, created: vieux?.created || iso(), goals: g, pause: vieux?.pause, poids: vieux?.poids, essai, jour: vieux?.jour || 0, inv: [...new Set([...(P.inv || []), ...(vieux?.v >= 3 ? [...(vieux.inv || []), ...Object.keys(vieux.achats || {}).filter(k => !k.startsWith('pouv:'))] : [])])], ...(vieux?.v >= 3 ? { pouv: vieux.pouv, equip: vieux.equip, fins: vieux.fins, tales: vieux.tales } : {}), h: [], graine: Math.random().toString(36).slice(2, 8) }); }
-
+// Une nouvelle partie. vieux : l'ancien profil, dont on garde le nom, les dates et le poids
+export const nouveau = (l, essai, vieux) => profil({ v: 4, name: vieux?.name || '', look: l, created: vieux?.created || iso(), poids: vieux?.poids, essai, jour: vieux?.essai ? vieux.jour : 0, graine: Math.random().toString(36).slice(2, 8) });
 const KEY = TEST ? 'cimes-et-bitume-test' : 'cimes-et-bitume-2', KV1 = TEST ? 'aucune' : 'cimes-et-bitume';
 export class Coffre {
   constructor(maj, dire) { this.docs = {}; this.att = {}; this.maj = maj; this.dire = dire; this.col = null; this.local = false; }

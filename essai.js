@@ -9,10 +9,12 @@ export function simulee(t, liste) {
   const f = pick([['tirer', 'gainage'], ['pousser', 'jambes'], ['figures', 'tirer']], n), ex = { tirer: ['Tractions', 9], pousser: ['Dips', 12], gainage: ['Gainage (s)', 60], jambes: ['Squats', 25], figures: ['Front lever (s)', 6] };
   return { t: 'street', focus: f, ex: f.map(k => ({ n: ex[k][0], s: 4, r: ex[k][1] + Math.floor(prog / 2), c: 0 })), dur: 50 + Math.round(v * 2) * 5, feel: pick([3, 2, 4], n), hr: Math.round(124 + v * 6), hm: Math.round(160 + v * 6) };
 }
+// La séance qu'il faut pour faire avancer une mission
+export function visee(m, liste) { const t = m.cat, s = simulee(t, liste); if (m.k === 'seances' || m.k === 'cumul') return s; if (m.k === 'km1') { const r = s.dur / s.km; s.km = m.q; s.dur = Math.round(m.q * r); } if (m.k === 'min1') { if (s.km) s.km = Math.round(s.km * m.q / s.dur * 10) / 10; s.dur = m.q; } if (m.k === 'allure') { s.km = m.st; s.dur = Math.floor(m.st * m.q); } if (m.k === 'focus1') s.focus = ['tirer', 'pousser', 'gainage', 'jambes', 'figures'].slice(0, m.q); if (m.k === 'bl1') s.gr = [['3', 'vertical', Math.ceil(m.q / 2)], ['4', 'dalle', Math.floor(m.q / 2)]]; if (m.k === 'niv1') s.gr = [...s.gr.filter(g => +g[0] < m.q), [String(m.q), 'devers', 1]]; if (m.k === 'style1') s.gr = [...s.gr, ['3', m.st, m.q]]; return s; }
 export const apercu = s => s.t === 'run' ? `${num(s.km)} km en ${s.dur} min` : s.t === 'hike' ? `${num(s.km)} km, ${num(s.dplus, 0)} m de dénivelé` : s.t === 'climb' ? `${nbVoies(s)} ${s.kind === 'voie' ? 'voies' : 'blocs'}, jusqu’au niveau ${maxi(s)}` : `${s.dur} min : ${s.focus.map(f => FOCUS[f].toLowerCase()).join(' et ')}`;
 
 // ---- avis
-export const QUEST = [['histoire', 'L’histoire et les textes'], ['choix', 'Les choix'], ['combat', 'Les combats'], ['sport', 'Noter son sport'], ['clair', 'Savoir quoi faire']];
+export const QUEST = [['histoire', 'L’histoire et les textes'], ['missions', 'Les missions et l’argent'], ['combat', 'Les combats'], ['sport', 'Noter son sport'], ['clair', 'Savoir quoi faire']];
 export const texteAvis = (a, infos) => `Mon avis sur Cimes et Bitume (version test)\n\n${QUEST.map(([k, n]) => `${n} : ${a.n[k] ? `${a.n[k]}/5` : 'pas de note'}`).join('\n')}${a.mieux?.trim() ? `\n\nCe qui m’a plu : ${a.mieux.trim()}` : ''}${a.moins?.trim() ? `\n\nCe qui m’a gêné : ${a.moins.trim()}` : ''}\n\n${infos}`;
 export async function envoyer(txt) {
   try { if (navigator.share) { await navigator.share({ text: txt }); return 'partage'; } } catch (e) { if (e?.name === 'AbortError') return 'annule'; }

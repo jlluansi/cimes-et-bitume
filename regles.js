@@ -1,9 +1,10 @@
 // Les règles. Tout se recalcule à partir des séances et des choix : corriger ou supprimer une séance ne casse rien.
 import { QUETES, PASSES, FINS } from './histoire.js';
 import { recit } from './quetes.js';
-export const SPORT = { run: 'Course', climb: 'Escalade', street: 'Street et muscu', hike: 'Randonnée', autre: 'Autre' };
+import { suivre } from './missions.js';
+export const SPORT = { run: 'Course', climb: 'Escalade', street: 'Renforcement', hike: 'Randonnée', autre: 'Autre' };
 export const STATS = { force: 'Force', endurance: 'Endurance', maitrise: 'Maîtrise', souffle: 'Souffle', agilite: 'Agilité' };
-export const VIENT = { force: 'street, traction et poussée', endurance: 'gainage, jambes et randonnée', maitrise: 'figures et escalade', souffle: 'course et randonnée', agilite: 'escalade' };
+export const VIENT = { force: 'renforcement, traction et poussée', endurance: 'gainage, jambes et randonnée', maitrise: 'figures et escalade', souffle: 'course et randonnée', agilite: 'escalade' };
 export const FEEL = ['Facile', 'Bien', 'Exigeant', 'Dur', 'À bout'];
 export const FOCUS = { tirer: 'Tirer', pousser: 'Pousser', gainage: 'Gainage', jambes: 'Jambes', figures: 'Figures' };
 // Deux façons de noter la difficulté : les niveaux de salle (1 à 8) et les cotations françaises
@@ -53,35 +54,21 @@ export function derive(p, list, today = iso()) {
   d.stat = {}; d.pw = 0; const PS = PASSES[p.passe]?.st || {}; for (const k in d.pts) { d.stat[k] = 1 + (PS[k] || 0) + Math.floor(d.pts[k] / 10 + 1e-6); d.pw += d.stat[k]; } d.muscle = Math.min(.35, (d.stat.force - 1) * .02);
   const wn = monday(today), past = [1, 2, 3, 4, 5, 6].map(i => d.weeks[addDays(wn, -7 * i)]), pleines = past.filter(Boolean), M = f => pleines.length ? pleines.reduce((a, w) => a + f(w), 0) / Math.max(3, pleines.length) : 0;
   d.moy = { km: M(w => w.km), m: M(w => w.m), f: M(w => w.f), dp: M(w => w.dp), n: M(w => w.n), long: Math.max(0, ...pleines.map(w => w.long)), asc: M(w => w.asc), min: M(w => w.min) }; d.gain = {}; for (const k in STATS) d.gain[k] = M(w => w.pts[k]) / 10;
-  // La dette : une semaine tenue la fait baisser, une semaine ratée ajoute des intérêts, une semaine en pause ne change rien
-  const w0 = monday(p.created || today); let det = DETTE, ret = 0, run = 0; d.mouv = 0; for (let w = w0; w <= wn; w = addDays(w, 7)) { const c = d.weeks[w]?.n || 0, g = goalFor(p, w), ps = (p.pause || []).includes(w); let m = 0; if (c >= g) { m = -160; run++; ret = Math.max(0, ret - 2); d.best = Math.max(d.best, run); } else if (w !== wn && !ps && w !== w0) { m = c === 0 ? 340 : 190; ret = Math.min(3, ret + 1); run = 0; } det += m; if (m) d.mouv = m; }
-  d.dette = Math.max(0, det - (p.verse || 0)); d.retard = ret; d.streak = run; d.week = wn;
-  d.W = d.weeks[wn] || { n: 0, run: 0, street: 0, climb: 0, hike: 0, km: 0, m: 0, f: 0, dp: 0, min: 0, asc: 0, long: 0, j: {}, pts: {} }; d.goal = goalFor(p, wn); d.paused = (p.pause || []).includes(wn);
+  // La dette ne monte que si une mission est ratée, et ne baisse que si le joueur rembourse
+  const MI = p.missions || []; d.malus = MI.reduce((a, m) => a + (m.etat === 'rate' ? m.mal : 0), 0); d.dette = Math.max(0, DETTE + d.malus - (p.verse || 0)); d.retenue = d.dette > DETTE ? .1 : 0; d.week = wn;
+  d.W = d.weeks[wn] || { n: 0, run: 0, street: 0, climb: 0, hike: 0, km: 0, m: 0, f: 0, dp: 0, min: 0, asc: 0, long: 0, j: {}, pts: {} }; d.paused = !!p.gel; d.M = (p.base || 0) + MI.filter(m => m.etat === 'gagne').length; d.mult = bonus(p.look); d.mis = MI.filter(m => !m.etat).map(m => suivre(m, jeu, today, p));
   // L'histoire : où en est le héros, et ce qu'il lui reste à faire avant la suite
   const r = d.r = recit(p), c = p.cours; d.Q = c && !c.rep ? QUETES[c.q] : null; d.N = d.Q?.e[c.n] || null; d.leg = c?.leg ? avancement(c.leg, jeu, p) : null;
   const pret = !d.leg || d.leg.t >= 1; d.etat = r.fin.assemblee ? 'fin' : !c ? 'taverne' : !pret ? 'route' : c.rep ? 'rallumer' : d.N.boss && !p.boss?.[d.N.boss]?.gagne ? 'boss' : 'lire';
   d.fin = r.fin.assemblee ? Object.keys(FINS).find(k => r.f[k]) : null; const ib = d.N?.boss, B = ib && p.boss?.[ib]; d.boss = d.etat === 'boss' ? { id: ib, ...(B || {}) } : null; d.elan = p.lecture ? 3 : B ? cl(1 + Math.max(0, d.n - B.n) - (B.essais || 0), 0, 3) : 1;
   // L'argent
-  let g = 30 + (PASSES[p.passe]?.sous || 0) + d.n * 10 + (p.tales || []).length * 5 + r.sous + (p.bonus || 0) - (p.verse || 0); for (const k in p.boss || {}) g += Math.min(3, p.boss[k].pal || 0) * 20 + (p.boss[k].gagne ? 60 : 0); for (const k in p.primes || {}) g += p.primes[k]; for (const k in p.achats || {}) g -= p.achats[k];
-  d.contrats = (p.contrats || []).map(c => { const W = d.weeks[c.w], v = W ? mesure(c.k, W, c.w, today) : mesure(c.k, { j: {} }, c.w, today), passe = c.w < wn; return { ...c, v, ok: v >= c.q - 1e-6 && (c.k !== 'repos' || v >= c.q), passe, prime: p.primes?.[c.id] }; }); for (const c of d.contrats) if (c.mise && (c.prime == null)) g -= c.mise; d.sous = Math.round(g);
+  let g = (PASSES[p.passe]?.sous || 0) + r.sous + (p.bonus || 0) - (p.verse || 0) + MI.reduce((a, m) => a + (m.etat === 'gagne' ? m.gain : 0), 0); for (const k in p.boss || {}) g += Math.min(3, p.boss[k].pal || 0) * 20 + (p.boss[k].gagne ? 60 : 0); for (const k in p.achats || {}) g -= p.achats[k]; d.sous = Math.round(g); d.liste = jeu; d.auj = today;
   return d;
-}
-
-// ---- contrats
-const mesure = (k, W, w, today) => { if (k === 'jours') return Object.keys(W.j).length; if (k === 'trois') return ['run', 'climb', 'street'].filter(x => W[x]).length + (W.hike && !W.run ? 1 : 0); if (k === 'repos') { let b = 0, r = 0; for (let i = 0; i < 7; i++) { const x = addDays(w, i); if (x >= today) break; r = W.j[x] ? 0 : r + 1; b = Math.max(b, r); } return b; } return W[k] || 0; };
-export const KC = { km: ['km', 'Parcourir', 'en courant ou en marchant'], long: ['km', 'Une seule sortie de', 'd’un trait'], dp: ['m', 'Avaler', 'de dénivelé positif'], m: ['m', 'Gagner', 'd’altitude, paroi et dénivelé confondus'], asc: ['', 'Réussir', 'blocs ou voies'], f: ['min', 'Passer', 'de street ou de muscu'], jours: ['', 'Bouger', 'jours différents'], n: ['', 'Faire', 'séances'], trois: ['', 'Pratiquer', 'sports différents'], repos: ['', 'Prendre', 'jours de repos d’affilée'] };
-export const phrase = c => `${KC[c.k][1]} ${num(c.q, 0)}${KC[c.k][0] ? ' ' + KC[c.k][0] : ''} ${KC[c.k][2]}`;
-const DON = { km: ['Le courrier en retard', 'Bonne-Nouvelle'], long: ['La lettre urgente', 'Bonne-Nouvelle'], dp: ['Du grain pour le col', 'Lachaise'], m: ['Le linge du trentième', 'La veuve Tolbiac'], asc: ['Réparer la façade', 'La veuve Tolbiac'], f: ['Porter des tonneaux', 'Parmentier'], jours: ['La tournée des étages', 'Parmentier'], n: ['La ronde de la semaine', 'Parmentier'], trois: ['Un peu de tout', 'Les gens du marché'], repos: ['Ordre du docteur', 'Les gens du marché'] };
-export function tableau(p, d) {
-  const w = d.week, M = d.moy, r = s => { let x = 0; for (const c of w + s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return (x % 1000) / 1000; }, B = { km: Math.max(6, M.km), long: Math.max(4, M.long * .8), dp: Math.max(60, M.dp), m: Math.max(25, M.m), asc: Math.max(6, M.asc), f: Math.max(30, M.f), n: Math.max(2, M.n) };
-  const dispo = ['km', 'long', 'dp', 'm', 'asc', 'f', 'n'].sort((a, b) => r(a) - r(b)), N = [['Tranquille', .65, 40, 0], ['Engagé', .95, 85, 0], ['Périlleux', 1.1, 160, 30]], out = [];
-  [0, 0, 1, 1, 2, 2].forEach((dif, i) => { let k = dispo[i], q; if (i === 0) { k = r('a') > .5 ? 'repos' : 'jours'; q = k === 'repos' ? 2 : Math.max(2, Math.round(M.n * .6)); } else if (i === 3 && r('b') > .55) { k = 'trois'; q = 3; } else { q = B[k] * N[dif][1]; q = k === 'dp' ? Math.round(q / 10) * 10 : k === 'f' || k === 'm' ? Math.round(q / 5) * 5 : Math.round(q); } q = Math.max(k === 'n' ? 2 : 1, q); if (k === 'n') q = Math.min(q, 6); if (k === 'jours') q = Math.min(q, 5);
-    out.push({ id: `${w}:${i}${k}`, w, k, q, dif, e: N[dif][2], mise: N[dif][3], titre: DON[k][0], de: DON[k][1], niv: N[dif][0] }); }); return out;
 }
 
 // ---- les efforts demandés par l'histoire
 export const SP_LEG = { km: 'run', asc: 'climb', min: 'street', dp: 'hike' };
-export const effort = f => !f ? '' : f.k === 'km' ? `${num(f.n)} km${f.traite ? ' d’une traite' : ', en courant ou en marchant'}` : f.k === 'asc' ? `${f.n} blocs ou voies` : f.k === 'min' ? `${f.n} min de street ou de muscu` : f.k === 'dp' ? `${num(f.n, 0)} m de dénivelé, à pied` : f.n > 1 ? `${f.n} séances, au choix` : 'une séance, au choix';
+export const effort = f => !f ? '' : f.k === 'km' ? `${num(f.n)} km${f.traite ? ' d’une traite' : ', en courant ou en marchant'}` : f.k === 'asc' ? `${f.n} blocs ou voies` : f.k === 'min' ? `${f.n} min de renforcement` : f.k === 'dp' ? `${num(f.n, 0)} m de dénivelé, à pied` : f.n > 1 ? `${f.n} séances, au choix` : 'une séance, au choix';
 export const seances = f => f.k === 's' ? f.n : 1;
 // Une étape se remplit avec son sport, ou avec une séance de n'importe quel autre
 function avancement(f, jeu, p) {
@@ -92,17 +79,22 @@ function avancement(f, jeu, p) {
 
 // Ce qui a changé entre deux états : sert à l'écran de fin de séance
 export function news(a, b) {
-  const ev = []; if (b.lvl > a.lvl) ev.push({ k: 'lvl', l: b.lvl }); if (a.W.n < a.goal && b.W.n >= b.goal) ev.push({ k: 'goal' });
-  const c = b.contrats.filter(x => x.ok && !a.contrats.find(y => y.id === x.id)?.ok && x.prime == null); if (c.length) ev.push({ k: 'contrat', c }); if (b.boss && b.elan > a.elan) ev.push({ k: 'elan', n: b.elan }); return ev;
+  const ev = []; if (b.lvl > a.lvl) ev.push({ k: 'lvl', l: b.lvl });
+  if (b.boss && b.elan > a.elan) ev.push({ k: 'elan', n: b.elan }); return ev;
 }
 
 // ---- boutique : troisième valeur = prix en sous ; sans prix, c'est à toi dès le départ
 export const ARTICLES = {
   genre: [['homme', 'Un homme'], ['femme', 'Une femme'], ['neutre', 'Neutre']], build: [['elance', 'Élancée'], ['athletique', 'Athlétique'], ['massif', 'Massive']],
   hair: [['court', 'Courts'], ['rase', 'Rasés'], ['meche', 'Mèche'], ['carre', 'Carré'], ['long', 'Longs'], ['queue', 'Queue'], ['chignon', 'Chignon'], ['tresses', 'Tresses'], ['afro', 'Afro'], ['boucles', 'Boucles'], ['voile', 'Voile']], beard: [['', 'Aucune'], ['courte', 'Courte'], ['moustache', 'Moustache'], ['pleine', 'Pleine']],
-  top: [['pull', 'Pull'], ['maillot', 'Sans manches'], ['capuche', 'Capuche'], ['tunique', 'Tunique'], ['manteau', 'Manteau'], ['tablier', 'Tablier de forge', 90], ['mariniere', 'Marinière', 110], ['habit', 'Habit de la Deffence', 240], ['plastron', 'Plastron', 420]],
-  bottom: [['pantalon', 'Pantalon'], ['short', 'Short'], ['jupe', 'Jupe'], ['collant', 'Collant'], ['bouffant', 'Bouffant', 80], ['jambieres', 'Jambières', 220]], shoes: [['souliers', 'Souliers'], ['bottes', 'Bottes'], ['chaussons', 'Chaussons'], ['sabots', 'Sabots', 60]],
-  head: [['', 'Rien'], ['bonnet', 'Bonnet'], ['casquette', 'Casquette'], ['lunettes', 'Lunettes'], ['bandeau', 'Bandeau', 40], ['capuchon', 'Capuchon', 70], ['chapeau', 'Chapeau', 90], ['haut', 'Haut-de-forme', 180], ['plumet', 'Plumet', 240], ['heaume', 'Heaume', 420], ['couronne', 'Couronne', 900]],
-  hands: [['', 'Rien'], ['bandes', 'Bandes'], ['gants', 'Gants', 60]], back: [['', 'Rien'], ['sac', 'Sac à dos'], ['corde', 'Corde', 90], ['sacoche', 'Sacoche', 110], ['echelle', 'Échelle', 130], ['marteau', 'Marteau', 150], ['cape', 'Cape', 320]]
+  // Chaque objet payant rapporte plus : [identifiant, nom, prix, catégorie de mission, bonus]
+  top: [['pull', 'Pull'], ['maillot', 'Sans manches'], ['capuche', 'Capuche'], ['tunique', 'Tunique'], ['manteau', 'Manteau'], ['tablier', 'Tablier de forge', 120, 'street', .1], ['mariniere', 'Marinière', 160, 'climb', .1], ['habit', 'Habit de la Deffence', 700, 'tous', .15], ['plastron', 'Plastron', 1500, 'street', .4]],
+  bottom: [['pantalon', 'Pantalon'], ['short', 'Short'], ['jupe', 'Jupe'], ['collant', 'Collant'], ['bouffant', 'Bouffant', 140, 'climb', .08], ['cuissard', 'Cuissard', 300, 'run', .15], ['jambieres', 'Jambières', 800, 'street', .25]],
+  shoes: [['souliers', 'Souliers'], ['bottes', 'Bottes'], ['chaussons', 'Chaussons'], ['sabots', 'Sabots', 60, 'street', .05], ['foulees', 'Semelles rouges', 200, 'run', .15], ['grimpe', 'Chaussons pointus', 200, 'climb', .15], ['ailees', 'Chaussures ailées', 1600, 'run', .45]],
+  head: [['', 'Rien'], ['bonnet', 'Bonnet'], ['casquette', 'Casquette'], ['lunettes', 'Lunettes'], ['bandeau', 'Bandeau', 60, 'run', .05], ['capuchon', 'Capuchon', 180, 'tous', .05], ['chapeau', 'Chapeau', 420, 'tous', .1], ['haut', 'Haut-de-forme', 950, 'tous', .2], ['plumet', 'Plumet', 1200, 'run', .35], ['heaume', 'Heaume', 1300, 'street', .35], ['couronne', 'Couronne', 3000, 'tous', .5]],
+  hands: [['', 'Rien'], ['bandes', 'Bandes', 50, 'climb', .05], ['gants', 'Gants', 80, 'street', .08], ['poids', 'Poids en fonte', 350, 'street', .18], ['griffes', 'Griffes', 900, 'climb', .3]],
+  back: [['', 'Rien'], ['sac', 'Sac à dos'], ['corde', 'Corde', 90, 'climb', .08], ['sacoche', 'Sacoche', 150, 'run', .1], ['pof', 'Sac à craie', 260, 'climb', .14], ['marteau', 'Marteau', 420, 'street', .18], ['echelle', 'Échelle', 450, 'climb', .18], ['cape', 'Cape', 1100, 'tous', .22], ['ailes', 'Ailes de papier', 2500, 'tous', .4]]
 };
 export const acquis = (p, slot, id) => { const a = ARTICLES[slot]?.find(x => x[0] === id); return !a || !a[2] || (p.achats || {})[`${slot}:${id}`] != null || (p.inv || []).includes(`${slot}:${id}`); };
+// Ce que rapporte la tenue portée : 1 = paie normale, 1,25 = un quart de plus
+export function bonus(l = {}) { const o = { run: 1, street: 1, climb: 1 }; for (const s of ['top', 'bottom', 'shoes', 'head', 'hands', 'back']) { const a = ARTICLES[s].find(x => x[0] === l[s]); if (a?.[4]) for (const c in o) if (a[3] === 'tous' || a[3] === c) o[c] += a[4]; } for (const c in o) o[c] = Math.round(o[c] * 100) / 100; return o; }

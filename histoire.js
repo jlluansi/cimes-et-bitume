@@ -5,7 +5,7 @@
 // ---------- les efforts
 const km = (n, l) => ({ k: 'km', n, l }), traite = n => ({ k: 'km', n, traite: 1 }), asc = (n, l) => ({ k: 'asc', n, l }), min = (n, l) => ({ k: 'min', n, l }), dp = (n, l) => ({ k: 'dp', n, l }), se = (n, l) => ({ k: 's', n, l });
 
-// ---------- les cinq écrans d'ouverture
+// ---------- les cinq textes d'ouverture. Ils arrivent un par un, dans le carnet d'Olympe.
 export const OUVERTURE = [
   { n: 'La Nourrice', img: 'nourrice', t: 'Ah, Paris ! La Ville Lumière, toujours en avance sur son temps. Ouais, bon, ça, c’était avant la mise en place de la Nourrice. On ne sait plus bien quand, la ville de Paris a souhaité mettre en place une source d’énergie inépuisable pour ses habitants, une énorme machine qui creuse sous terre : la Nourrice. Le problème, c’est quand un homme d’affaires a acheté cette machine.' },
   { n: 'La Liquidation', img: 'affiches', t: 'Une source d’énergie inépuisable. La Nourrice a attisé toutes les convoitises, et elle a même trouvé un acheteur. L’Acquéreur. Beaucoup de pouvoir dans les mains d’un seul homme. Le jour de la vente, on a collé sur les murs des affiches qui disaient : TOUT DOIT DISPARAÎTRE.' },
@@ -13,14 +13,67 @@ export const OUVERTURE = [
   { n: 'La dette', img: 'dette', t: 'Aujourd’hui, c’est la Compagnie, une entreprise dont personne ne connaît les dirigeants, qui a repris l’exploitation de la Nourrice. Chaque habitant, lorsqu’il naît, contracte une dette envers la Compagnie. Ouais, parce que l’énergie à vie, c’est pas gratuit. Et en vrai, personne, de son vivant, n’arrive jamais à payer cette dette.' },
   { n: 'Le Cœur', img: 'coeur', t: 'On raconte que la machine avait un cœur, qu’on l’a cassé en cinq morceaux, et que celui qui les réunira pourra enfin lui parler. La Compagnie s’en défend. Pour elle, c’est une légende. Mais une légende à laquelle beaucoup d’habitants croient. Et surtout, une légende qui pourrait redistribuer le pouvoir au peuple.' }
 ];
-// ---------- le tutoriel, en quatre écrans
-export const TUTO = [
-  { ic: 'run', n: 'Ton sport fait avancer l’histoire', t: 'Chaque étape demande un effort : des kilomètres, des blocs, du dénivelé ou des minutes de street. Tu as fait un autre sport ? Ça marche aussi. Une séance en vaut une.' },
-  { ic: 'affiche', n: 'Tout part de la taverne', t: 'Tu y choisis une affiche. Elle dit qui cherche de l’aide, combien de séances il faut, et combien ça paie. À chaque étape, tu lis la suite, et souvent, tu choisis.' },
-  { ic: 'poing', n: 'Tu vas perdre, au début', t: 'Des mercenaires gardent les passages. Ils répètent toujours les mêmes gestes : apprends-les. Chaque palier gagné le reste, et chaque séance te rend une tentative.' },
-  { ic: 'dette', n: 'La dette, et le repos', t: 'Une semaine tenue fait baisser ta dette, une semaine ratée ajoute des intérêts. En cas de blessure ou de fatigue, mets la semaine en pause : rien n’augmente.' }
-];
-
+// ---------- l'entrée dans la taverne : trois phrases, et on choisit
+export const ENTREE = ['Le Dernier Ticket, c’est une taverne, dans un ancien métro. On paie pour entrer, et on paie pour sortir. Tu n’as pas de quoi sortir.', '« Toi, tu cherches du travail, a dit Parmentier. Ne dis pas non, tu as regardé les prix avant de regarder les plats. Choisis une affiche. »'];
+export const PREMIERES = {
+  run: { n: 'Une lettre à porter', a: 'C’est à quelques rues. Tu la donnes, et tu reviens.', r: 'La lettre est arrivée. Parmentier a eu l’air surpris de te revoir.' },
+  street: { n: 'Des tonneaux à monter', a: 'La cave est en bas, et les clients sont en haut.', r: 'Les tonneaux sont en haut. Il en reste un en bas, mais Parmentier dit que celui-là, il l’aime bien.' },
+  climb: { n: 'Un seau accroché trop haut', a: 'Personne ne sait comment il est arrivé là.', r: 'Tu as redescendu le seau. Il y avait un oiseau dedans, et il n’était pas content.' }
+};
+// ---------- les gens qui demandent un service. a = l'affiche, r = réussi, x = raté. Plus on avance dans la liste, plus l'univers se montre.
+export const CLIENTS = {
+  run: {
+    duree: [
+      { n: 'La tournée de soupe', a: 'Parmentier livre sa soupe dans les étages, et il a mal au genou depuis onze ans.', r: 'La soupe est arrivée tiède partout. Au septième, on a dit que c’était un progrès.', x: 'Quelqu’un d’autre a livré la soupe. Elle était chaude. Parmentier n’en parle pas, mais il y pense.' },
+      { n: 'Le facteur est malade', a: 'Il faut porter le courrier à sa place, le temps qu’il tousse.', r: 'Tout est distribué. Le facteur a demandé si quelqu’un avait pris de ses nouvelles.', x: 'Le courrier a pris du retard. Un homme a appris le même jour une naissance et un mariage.' },
+      { n: 'Prévenir les étages', a: 'La Nourrice va couper la chaleur au douzième. C’est affiché partout, mais personne ne sait lire.', r: 'Tout le douzième a mis deux pulls. La coupure a duré trois jours. Sur l’affiche, c’était une heure.' },
+      { n: 'La dame du guichet', a: 'Une dame fait la queue à la Compagnie depuis lundi. Il faut lui porter à manger.', r: 'Elle est arrivée au guichet jeudi. On lui a dit que c’était celui d’à côté.' },
+      { n: 'Compter les bébés', a: 'La Compagnie compte les nouveau-nés. Olympe voudrait passer avant elle.', r: 'Il y en a quarante et un. Olympe a écrit les prénoms. La Compagnie, elle, n’écrit que la somme.' }],
+    intense: [
+      { n: 'Une lettre urgente', a: 'C’est pour tout en haut, et c’était pour hier.', r: 'La lettre disait : ne te presse pas.', x: 'La lettre est arrivée le lendemain. Elle disait : viens ce soir.' },
+      { n: 'Le voleur d’échelle', a: 'Un homme est parti en courant avec une échelle. Elle dépasse, il n’ira pas loin.', r: '{nom} l’a rattrapé devant un grand mur blanc. Il voulait juste regarder de l’autre côté.' },
+      { n: 'La sage-femme', a: 'Un bébé arrive au vingtième, et la sage-femme est au troisième.', r: 'C’est une fille. Un commis est arrivé deux minutes après, avec le dossier. Elle devait déjà douze mille quatre cent quatre-vingts sous.', x: 'Le bébé est arrivé avant. Le commis de la Compagnie aussi.' },
+      { n: 'Semer un commis', a: 'Un commis suit Mouton-Duvernet depuis ce matin. Il faudrait qu’il suive quelqu’un d’autre.', r: 'Il a suivi {nom} jusqu’au soir. À la fin, il a demandé un verre d’eau, et il a avoué qu’il ne savait plus pourquoi.' },
+      { n: 'Le clocher qui sonne', a: 'Dans les Déblais, un clocher sonne tout seul. Il faut aller voir avant la nuit.', r: 'C’est la montagne qui bouge. Toute cette terre, c’est la Nourrice qui la recrache, et il y en a un peu plus chaque soir.' }]
+  },
+  street: {
+    duree: [
+      { n: 'La cave de Parmentier', a: 'Quatre-vingts marches, et des tonneaux à chaque livraison.', r: 'Tous les tonneaux sont montés. Parmentier a trouvé qu’ils étaient mieux en bas.', x: 'Il reste des tonneaux en bas. Les clients descendent les voir.' },
+      { n: 'Le piano du sixième', a: 'Une famille déménage. Elle a un piano, et personne n’en joue.', r: 'Le piano est arrivé entier. Il manquait déjà trois touches avant, ils l’ont juré.' },
+      { n: 'L’eau du neuvième', a: 'La pompe est à la Compagnie, et le seau coûte un sou. À la main, c’est gratuit.', r: 'Le neuvième a bu sans payer. Un commis est venu vérifier si la pompe était en panne.' },
+      { n: 'Onze marches', a: 'Il manque onze marches entre le quatorzième et le quinzième. Pour l’instant, les gens sautent.', r: 'On a remis les marches. Il y en a douze. Personne n’a voulu savoir d’où venait la dernière.' },
+      { n: 'Creuser un puits', a: 'Des gens cherchent de l’eau. Chaque année, il faut creuser plus profond.', r: 'À quatre mètres, la pelle a tapé sur du fer. C’était tiède. Ils ont tout rebouché, et ils ont demandé à {nom} de ne rien dire.' }],
+    intense: [
+      { n: 'La carriole coincée', a: 'Une carriole bloque l’escalier. Le propriétaire est dessus, et il refuse de descendre.', r: '{nom} a poussé la carriole avec le propriétaire. Il a dit qu’il n’avait rien senti.', x: 'La carriole est toujours là. On a commencé à y poser des affaires.' },
+      { n: 'Tenir la poutre', a: 'Un plafond a décidé de partir. Il faut le tenir, le temps de trouver un clou.', r: 'On a trouvé un clou. Il était dans la poutre d’à côté. Maintenant, c’est elle qui bouge.' },
+      { n: 'Le coffre du notaire', a: 'Un notaire change d’étage avec son coffre. Il ne veut pas dire ce qu’il y a dedans.', r: 'Le coffre a glissé à l’avant-dernière marche. Il était plein de reçus. Le notaire a pleuré en les ramassant.' },
+      { n: 'La vieille affiche', a: 'Derrière un mur de briques, il y a une affiche. Olympe veut la lire en entier.', r: 'On lisait : TOUT DOIT DISPARAÎTRE. Olympe a demandé ce qui avait disparu. Parmentier a dit qu’il fallait plutôt demander ce qui reste.' },
+      { n: 'La grille qui parle', a: 'La nuit, une bouche d’aération parle trop fort. Il faut la dévisser.', r: 'La voix a dit merci. Elle a ajouté que le bruit était un service, et qu’il serait facturé.' }]
+  },
+  climb: {
+    duree: [
+      { n: 'Le linge du trentième', a: 'La veuve Tolbiac a étendu son linge trop loin. Elle ne sait plus comment elle a fait.', r: 'Tout est décroché. Il y avait aussi du linge qui n’était pas à elle. Elle l’a gardé.', x: 'Il a plu sur le linge. Puis il a gelé. Une chemise est restée debout toute seule.' },
+      { n: 'Une corde par étage', a: 'Les ascenseurs sont arrêtés depuis toujours. Un étage voudrait au moins une corde.', r: 'La corde tient. Le lendemain, les gens du dessus sont descendus dire bonjour. Ils ne s’étaient jamais vus.' },
+      { n: 'Les fruits de la façade', a: 'Il pousse des choses sur la tour Mexico. Certaines ont des fruits.', r: 'On a gardé les fruits. Sous le lierre, il y avait un panneau : ascenseur en panne, merci de patienter.' },
+      { n: 'Les nids du vingtième', a: 'Des pigeons ont pris la place des lampes. Il faut leur demander de partir.', r: 'Les pigeons sont partis. Les lampes ne marchent pas pour autant. Elles sont éteintes depuis la vente.' },
+      { n: 'Écouter la tour', a: 'La nuit, quelque chose tape dans les murs. Il faut monter, et écouter à chaque étage.', r: 'Ça tape partout en même temps, et ça vient d’en bas. Olympe a noté le rythme. Elle dit qu’on dirait un cœur.' }],
+    intense: [
+      { n: 'Le chat du vingt-deuxième', a: 'Il est sorti par la fenêtre, et il n’a pas l’air pressé de rentrer.', r: '{nom} l’a ramené sous le bras. Il est ressorti pendant qu’on disait merci.', x: 'Le chat est rentré tout seul. Il a l’air de trouver que c’était long.' },
+      { n: 'La girouette', a: 'Elle montre le nord depuis onze ans. On pense qu’elle est coincée.', r: 'Elle était peinte sur le mur. Quelqu’un avait trouvé ça plus simple.' },
+      { n: 'Le mot du dixième', a: 'Un homme du dixième aime une femme du trente et unième. Il a le vertige, alors il a écrit.', r: 'Elle a dit oui, à condition que ce soit lui qui monte. Il a commencé à s’entraîner.' },
+      { n: 'Le ticket encadré', a: 'Derrière la plaque d’un vieil ascenseur, il y a quelque chose qui brille.', r: 'C’était un ticket, dans un cadre. Au dos, quelqu’un avait écrit : garde-le bien, ils ont dit que ça reviendrait.' },
+      { n: 'La lampe du toit', a: 'Une lampe rouge s’allume la nuit, sur un toit. Personne ne sait qui paie.', r: '{nom} a suivi le fil. Il fait un mètre, et il s’arrête. La lampe n’est branchée à rien.' }]
+  }
+};
+export const RATES = ['Quelqu’un d’autre l’a fait. Moins bien, mais à l’heure.', 'Le client a attendu, et puis il a arrêté d’attendre.', 'Parmentier a décroché l’affiche sans rien dire.', 'Un commis a noté le retard. Il avait une très belle écriture.'];
+// ---------- l'univers, au compte-gouttes : ce qui arrive après la 1re, la 2e, la 3e mission réussie…
+export const PALIERS = {
+  1: { k: 'nom', n: 'Le reçu', qui: 'parmentier', t: ['Parmentier a compté les sous deux fois. « Il me faut un nom, a-t-il dit. Pour le reçu. »'] },
+  2: { k: 'olympe', n: 'Olympe', qui: 'olympe', t: ['Une gamine a grimpé sur le tabouret d’à côté. « Ne signe rien sans moi, a-t-elle dit à {nom}. Olympe Degouges, avocate. C’est une châtaigne la consultation. »', 'Il n’y avait pas de châtaigne dans la poche {de}. Elle lui a fait crédit. « Et voilà, a dit Olympe. Ta deuxième dette. »'], page: 'dette' },
+  3: { k: 'passe', n: 'Avant', qui: 'olympe', t: ['« Et avant, tu faisais quoi ? » a demandé Olympe.'] },
+  4: { k: 'page', page: 'nourrice' }, 5: { k: 'page', page: 'liquidation' }, 6: { k: 'page', page: 'deblais', carte: 1 }, 8: { k: 'page', page: 'coeur' }
+};
+export const RECU = 'Tout en bas du reçu, il y avait une ligne en plus. « Ça, c’est ta dette, a dit Parmentier. Tu es né{e} avec. Comme tout le monde. »';
 // ---------- les zones. x, y : leur place sur la carte, en pourcentage
 export const ZONES = {
   ventre: { n: 'Le Ventre', x: 52.2, y: 50.3, img: 'ventre', p: 'C’est ici que tout commence. Un marché creusé dans le sol, sur trente-deux étages. On y vend de tout, surtout ce qui a disparu chez le voisin.', tav: 'Au Dernier Ticket', timg: 'taverne', qui: 'parmentier', pat: 'Parmentier', mot: '« Tu as payé pour entrer, tu paieras pour sortir. Entre les deux, tu peux t’asseoir. »', boss: 'rambuteau', sport: 'Tous les sports' },
@@ -291,7 +344,9 @@ export const TRACES = [
 ];
 
 // ---------- le carnet d'Olympe : les indices de la grande histoire
+const ecran = n => { const e = OUVERTURE.find(x => x.n === n); return [e.n, e.t, e.img]; };
 export const CARNET = {
+  dette: ecran('La dette'), nourrice: ecran('La Nourrice'), liquidation: ecran('La Liquidation'), deblais: ecran('Les Déblais'), coeur: ecran('Le Cœur'),
   ligne: ['En bas d’un reçu', 'Somme due à l’Acquéreur depuis la Liquidation, compte toujours ouvert. Il est mort depuis des siècles, et on le paie encore.'],
   affiche: ['L’affiche dans le mur', 'TOUT DOIT DISPARAÎTRE. Les sources, les semences, les routes, la lumière, et le reste sur demande.'],
   rond: ['Un rond cassé en cinq', 'Gravé dans le fer, au trente-deuxième sous-sol. La légende est vraie : le Cœur existe.'],

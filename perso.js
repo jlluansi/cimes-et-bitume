@@ -38,6 +38,7 @@ export function figure(l, { pose = 'debout', cadre = 0, vent = null } = {}) {
   // dos : ce qu'on porte derrière
   const dos = entre(cou, hR, .32); dos[0] -= 11 * W; const D = l.back;
   if (D === 'cape') ap(courbe([[cou[0] + 2, cou[1] - 3], [cou[0] - 11, cou[1] - 8], [dos[0] - 9, dos[1] - 22], [Math.min(gL[0], gR[0]) - 24, 48], [Math.min(gL[0], gR[0]) - 26, 30], [Math.max(gL[0], gR[0]) - 6, 30], [dos[0] + 14, dos[1] - 20]], true, .7), tone('fusain'));
+  if (D === 'ailes') { const b = entre(cou, hR, .22), v = marche ? Math.sin(cadre / 16 * Math.PI * 4) * 6 : 0; for (const q of [0, 1, 2, 3]) ap(courbe([[b[0] - 6, b[1] + 4 - q * 9], [b[0] - 34 + q * 3, b[1] + 42 - q * 17 + v], [b[0] - 58 + q * 7, b[1] + 46 - q * 21 + v * 1.5], [b[0] - 46 + q * 5, b[1] + 14 - q * 15 + v], [b[0] - 8, b[1] - 9 - q * 9]], true, .8), q % 2 ? TONS.craie : TONS.papier); }
   if (out.ec) out.push(`<path d="${out.ec}" fill="${ROUGE}"/>`);
   if (D === 'echelle') { const a = [dos[0] - 12, 62], b = [dos[0] + 4, 196]; for (const q of [0, 9]) tr(poly([[a[0] + q, a[1]], [b[0] + q, b[1]]], false), ENCRE, 3); for (let i = 1; i < 9; i++) { const p = entre(a, b, i / 9); tr(poly([p, [p[0] + 9, p[1]]], false), ENCRE, 2.2); } }
   if (D === 'sac') ap(courbe([[dos[0] + 4, dos[1] + 17], [dos[0] - 12, dos[1] + 15], [dos[0] - 18, dos[1] - 4], [dos[0] - 16, dos[1] - 24], [dos[0] + 3, dos[1] - 26]], true, .6), tone('fusain'));
@@ -45,18 +46,21 @@ export function figure(l, { pose = 'debout', cadre = 0, vent = null } = {}) {
 
   const bras = (e, c, p) => {
     const m = [(p[0] - c[0]), (p[1] - c[1])], n = Math.hypot(...m) || 1, u = [m[0] / n, m[1] / n], main = [p[0] + u[0] * 5, p[1] + u[1] * 5], ga = l.hands === 'gants', bd = l.hands === 'bandes';
-    const mn = () => { ap(courbe([[p[0] - u[1] * 3.4, p[1] + u[0] * 3.4], [main[0] - u[1] * 4.3, main[1] + u[0] * 4.3], [main[0] + u[0] * 5, main[1] + u[1] * 5], [main[0] + u[1] * 4.3, main[1] - u[0] * 4.3], [p[0] + u[1] * 3.2, p[1] - u[0] * 3.2]], true, .9), ga ? tone('noir') : peau); if (bd) for (const t of [.2, .9, 1.6]) tr(poly([[p[0] - u[1] * 3.8 + u[0] * t * 4, p[1] + u[0] * 3.8 + u[1] * t * 4], [p[0] + u[1] * 3.8 + u[0] * t * 4, p[1] - u[0] * 3.8 + u[1] * t * 4]], false), lum(peau) > .5 ? ENCRE : PAPIER, 1.5); };
+    const mn = () => { ap(courbe([[p[0] - u[1] * 3.4, p[1] + u[0] * 3.4], [main[0] - u[1] * 4.3, main[1] + u[0] * 4.3], [main[0] + u[0] * 5, main[1] + u[1] * 5], [main[0] + u[1] * 4.3, main[1] - u[0] * 4.3], [p[0] + u[1] * 3.2, p[1] - u[0] * 3.2]], true, .9), ga ? tone('noir') : peau); if (l.hands === 'griffes') for (const t of [-3, 0, 3]) tr(poly([[main[0] + u[0] * 2 - u[1] * t, main[1] + u[1] * 2 + u[0] * t], [main[0] + u[0] * 13 - u[1] * t * 1.2, main[1] + u[1] * 13 + u[0] * t * 1.2]], false), ENCRE, 1.8); if (bd) for (const t of [.2, .9, 1.6]) tr(poly([[p[0] - u[1] * 3.8 + u[0] * t * 4, p[1] + u[0] * 3.8 + u[1] * t * 4], [p[0] + u[1] * 3.8 + u[0] * t * 4, p[1] - u[0] * 3.8 + u[1] * t * 4]], false), lum(peau) > .5 ? ENCRE : PAPIER, 1.5); };
     const w = (fem ? 9.6 : 11.4) * W ** .8, L = [[e[0], e[1] + 2, w * .95], [...entre(e, c, .35), w * 1.06], [...c, w * .84], [...entre(c, p, .4), w * .84], [...p, w * .6]];
     if (!manches) { mn(); ap(membre(L), peau); } else { mn(); L[4][2] = w * .78; ap(membre(L), haut === 'plastron' ? tone('craie') : T); if (haut === 'mariniere') for (let i = 1; i < 7; i++) { const t = i / 7, q = t < .5 ? entre(e, c, t * 2) : entre(c, p, t * 2 - 1), d = t < .5 ? [c[0] - e[0], c[1] - e[1]] : m, nn = Math.hypot(...d); tr(poly([[q[0] - d[1] / nn * w * .44, q[1] + d[0] / nn * w * .44], [q[0] + d[1] / nn * w * .44, q[1] - d[0] / nn * w * .44]], false), sur(T), 2); } }
   };
   const jambe = (h, g, a) => {
-    const nu = bas === 'short' || bas === 'jupe', w = W ** .7, gr = { collant: .86, bouffant: 1.22, pantalon: 1.06 }[bas] || 1, c = nu ? peau : B, q = (fem ? 1.03 : 1) * w;
+    const nu = bas === 'short' || bas === 'jupe' || bas === 'cuissard', w = W ** .7, gr = { collant: .86, bouffant: 1.22, pantalon: 1.06 }[bas] || 1, c = nu ? peau : B, q = (fem ? 1.03 : 1) * w;
     // pied : à plat quand la cheville est basse, sinon il suit la jambe
     const dx = a[0] - g[0], dy = a[1] - g[1], n = Math.hypot(dx, dy) || 1, lev = Math.max(0, Math.min(1, (a[1] - 11.5) / 13)), ta = marche && a[0] > 22 ? .32 : 0, an = ta - lev * 1.05, co = Math.cos(an), si = Math.sin(an), R = (x, y) => [a[0] + x * co - y * si, a[1] + x * si + y * co];
-    const bo = l.shoes === 'bottes', sa = l.shoes === 'sabots', ch = l.shoes === 'chaussons'; ap(courbe([R(-6.5, 4), R(-7.6, -5), R(-7, -11), R(4, -11), R(sa ? 21 : 19, -11), R(sa ? 23 : 20.5, sa ? -4 : -7.5), R(13, ch ? -5.5 : -3.5), R(6, 2), R(5, 5)], true, .55), S);
-    if (!ch) tr(poly([R(-7, -11.3), R(19, -11.3)], false), ENCRE, 2);
+    const bo = l.shoes === 'bottes', sa = l.shoes === 'sabots', ch = l.shoes === 'chaussons' || l.shoes === 'grimpe', fo = l.shoes === 'foulees' || l.shoes === 'ailees';
+    if (l.shoes === 'ailees') for (const q of [0, 1, 2]) ap(courbe([R(-5, 1 - q * 3.4), R(-15 + q * 2, 11 - q * 5), R(-23 + q * 4, 13 - q * 6), R(-16 + q * 2, 3 - q * 4), R(-5, -3 - q * 2)], true, .8), TONS.papier);
+    ap(courbe([R(-6.5, 4), R(-7.6, -5), R(-7, -11), R(4, -11), R(sa ? 21 : 19, -11), R(sa ? 23 : 20.5, sa ? -4 : -7.5), R(13, ch ? -5.5 : -3.5), R(6, 2), R(5, 5)], true, .55), S);
+    if (fo) { tr(poly([R(-7, -10.6), R(19.5, -10.6)], false), ROUGE, 4); tr(poly([R(3, 1), R(9, -4)], false), sur(S), 1.3); } else if (l.shoes === 'grimpe') { ap(courbe([R(11, -4), R(20, -8), R(22.5, -12.5), R(12, -11.5)], true, .5), ROUGE, { s: ENCRE }); } else if (!ch) tr(poly([R(-7, -11.3), R(19, -11.3)], false), ENCRE, 2);
     ap(membre([[h[0], h[1] - 1, 19 * q * gr], [...entre(h, g, .4), 18 * q * gr], [...g, 13 * q * gr], [...entre(g, a, .35), 13.4 * q * (bas === 'bouffant' ? 1.1 : gr)], [...entre(g, a, .97), (nu || bas === 'collant' ? 8 : bas === 'bouffant' ? 8.5 : 11.5) * w]], .9), c);
     if (bas === 'short') ap(membre([[h[0], h[1] - 1, 20 * q], [...entre(h, g, .45), 20 * q], [...entre(h, g, .92), 18.5 * q]], .6), B);
+    if (bas === 'cuissard') { ap(membre([[h[0], h[1] - 1, 18 * q], [...entre(h, g, .5), 16.4 * q], [...entre(h, g, 1.06), 13.6 * q]], .6), B); tr(courbe([entre(h, g, .1), entre(h, g, .55), entre(h, g, .98)], false, 1), ROUGE, 3.2); }
     if (bo) ap(membre([[...entre(g, a, .42), 15 * w], [...entre(g, a, .7), 13.5 * w], [a[0], a[1] - 2, 13 * w]], .7), S);
     if (bas === 'jambieres') { ap(membre([[...entre(g, a, -.12), 12 * w], [...entre(g, a, .2), 15.5 * w], [...entre(g, a, .85), 11 * w]], .8), tone('craie')); tr(poly([entre(g, a, .3), entre(g, a, .7)], false)); }
   };
@@ -80,6 +84,7 @@ export function figure(l, { pose = 'debout', cadre = 0, vent = null } = {}) {
   if (D === 'sac' || D === 'cartable') tr(courbe([Q(-5 * W, .95), Q(5 * W, .78), Q(1, .48), Q(-11 * W, .42)], false, 1), sur(haut === 'plastron' ? TONS.craie : T), 2.4);
   if (D === 'corde') { for (const q of [0, 2.6, 5.2]) tr(courbe([Q(-3 * W - q, .96), Q(9 * W, .62 - q * .01), Q(3 * W, .2), Q(-10 * W - q, .3)], false, 1), lum(T) > .5 ? ENCRE : TONS.craie, 1.9); }
   if (D === 'sacoche') { tr(courbe([Q(5 * W, .92), Q(2, .6), Q(-8 * W, .1)], false, 1), sur(T), 2.2); ap(courbe([Q(-17 * W, .14), Q(-3 * W, .16), Q(-1, -.22), Q(-17 * W, -.24)], true, .4), tone('craie')); tr(poly([Q(-16 * W, -.02), Q(-2, 0)], false)); }
+  if (D === 'pof') { ap(courbe([Q(-16 * W, .2), Q(-3 * W, .22), Q(-2 * W, -.06), Q(-15 * W, -.1)], true, .7), tone('fusain')); ap(courbe([Q(-17 * W, .2), Q(-9 * W, .3), Q(-2 * W, .22), Q(-9 * W, .15)], true, .9), TONS.papier); tr(poly([Q(-13 * W, .04), Q(-5 * W, .05)], false), ROUGE, 2.2); }
   if (D === 'marteau') { const a = Q(-4, .1), b = Q(-17, 1.1); tr(poly([a, b], false), ENCRE, 5.4); tr(poly([a, b], false), TONS.craie, 3); ap(poly([[b[0] - 11, b[1] - 1], [b[0] + 9, b[1] + 5], [b[0] + 5, b[1] + 15], [b[0] - 14, b[1] + 9]]), tone('noir')); }
   bras(eR, cR, pR); if (haut === 'plastron') ap(courbe([[eR[0] - 9, eR[1] - 3], [eR[0] - 7, eR[1] + 7], [eR[0] + 5, eR[1] + 8], [eR[0] + 10, eR[1] - 1], [eR[0] + 1, eR[1] - 6]], true, .9), tone('craie'));
 
@@ -120,11 +125,12 @@ export function figure(l, { pose = 'debout', cadre = 0, vent = null } = {}) {
   if (cha === 'heaume') { dur([[-11, -7], [-12.5, 8], [-6, 18], [4, 19], [11.5, 12], [12.5, 1], [10, -9], [0, -11]], 'craie', .6); tr(poly([H(1, 3.4), H(12.4, 3.4)], false), ENCRE, 2.6); tr(poly([H(5, -2), H(5, -7)], false), ENCRE, 1.2); tr(poly([H(8, -2), H(8, -6)], false), ENCRE, 1.2); }
   // écharpe : le tour de cou
   if (l.echarpe !== 0) { const c = [cou[0] + .5, cou[1] - 1]; out.push(`<path d="${courbe([[c[0] - 9.5, c[1] - 1], [c[0] - 7, c[1] + 4.6], [c[0] + 1, c[1] + 5], [c[0] + 9, c[1] + 2.2], [c[0] + 11, c[1] - 2.4], [c[0] + 5, c[1] - 7], [c[0] - 5, c[1] - 7]], true, .9)}" fill="${ROUGE}"/>`); tr(courbe([[c[0] - 8, c[1] - 3], [c[0] + 1, c[1] - 2], [c[0] + 9.5, c[1] + .2]], false, 1), ENCRE, .9); tr(courbe([[c[0] - 6.5, c[1] + 1.4], [c[0] + 1, c[1] + 1.6], [c[0] + 7, c[1] + 3]], false, 1), ENCRE, .7); }
+  if (l.hands === 'poids') { const x = pR[0] + 3, y = pR[1] - 7; out.push(`<path d="${courbe([[x - 5, y - 6], [x - 5.5, y + 2], [x, y + 5], [x + 5.5, y + 2], [x + 5, y - 6]], false, .9)}" fill="none" stroke="${ENCRE}" stroke-width="3"/>`); ap(courbe([[x - 9, y - 11], [x - 7, y - 4], [x, y - 2.5], [x + 7, y - 4], [x + 9, y - 11], [x + 7, y - 19], [x - 7, y - 19]], true, .9), TONS.noir); tr(poly([[x - 4, y - 11], [x + 4, y - 11]], false), ROUGE, 2.6); }
   if (l.main === 'couteau') tr(poly([[pR[0] + 6, pR[1] + 2], [pR[0] + 22, pR[1] + 12]], false), ENCRE, 2.6); if (l.main === 'dossier') { ap(poly([[pR[0] - 4, pR[1] + 10], [pR[0] + 12, pR[1] + 13], [pR[0] + 16, pR[1] - 10], [pR[0], pR[1] - 13]]), TONS.papier); tr(poly([[pR[0] + 1, pR[1] + 5], [pR[0] + 11, pR[1] + 7]], false)); tr(poly([[pR[0] + 2, pR[1]], [pR[0] + 12, pR[1] + 2]], false)); }
   return out.join('');
 }
 // Un dessin complet. cadrage : [x, y, largeur, hauteur] en centimètres
-export const CADRES = { plein: [-62, 4, 124, 200], buste: [-32, 98, 72, 100], tete: [-22, 142, 62, 50], marche: [-108, -3, 176, 206] };
+export const CADRES = { plein: [-62, 4, 124, 200], buste: [-32, 98, 72, 100], tete: [-22, 142, 62, 50], marche: [-108, -3, 176, 206], head: [-24, 140, 60, 60], top: [-40, 84, 80, 80], bottom: [-42, 14, 84, 84], shoes: [-34, -3, 66, 50], hands: [-20, 70, 44, 42], back: [-60, 74, 92, 92] };
 export const svg = (l, o = {}) => { const [x, y, w, h] = typeof o.vue === 'string' ? CADRES[o.vue] : o.vue || CADRES.plein; return `<svg class="perso ${o.cl || ''}" viewBox="${x} ${-(y + h)} ${w} ${h}" ${o.titre ? `role="img" aria-label="${o.titre}"` : 'aria-hidden="true"'}>${o.sol ? `<path d="M${x} 1.500H${x + w}" stroke="${ENCRE}" stroke-width="2.500"/>` : ''}<g transform="scale(${(o.miroir ? -1 : 1) * (o.e || 1)} ${o.e || 1})">${figure(l, o)}</g></svg>`; };
 
 // Les autres : le même dessin, d'autres réglages
