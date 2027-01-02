@@ -132,3 +132,4 @@ nav{grid-template-columns:repeat(var(--c,5),1fr)}@media(min-width:900px){nav{gri
 .cats em{color:var(--sub)}.cats em.on{color:var(--rouge)}
 @media(min-width:900px){.lec.combat{display:grid;grid-template:"i v" auto "i t" 1fr / 1.1fr 1fr}.lec.combat .vs{grid-area:v}.lec.combat .im{grid-area:i;height:100%;border:0;border-right:2px solid var(--ink)}.lec.combat .tx{grid-area:t;max-height:none;display:grid;align-content:center;padding:30px 40px}}
 .cats [aria-pressed=true] em,.cats [aria-pressed=true] em.on{color:var(--bg)}
+.nv{display:grid;gap:7px;margin:14px 0 4px}.libre .apercu{margin:0}.his .hd+.nv{margin-top:10px}

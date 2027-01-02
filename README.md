@@ -6,7 +6,7 @@ Version test. Attention, `histoire.js` raconte toute l'histoire, fins comprises.
 
 ## Où se trouve quoi
 
-- `histoire.js` : tous les textes. Entrée, affiches des missions, révélations, carnet, zones, passés, quêtes, choix, fins. On peut réécrire l'histoire sans toucher au reste.
+- `histoire.js` : tous les textes. Entrée, affiches des missions, ce que chaque niveau débloque (`NIVEAUX`), carnet, zones, passés, quêtes, choix, fins. On peut réécrire l'histoire sans toucher au reste.
 - `missions.js` : les missions de la taverne, leurs objectifs, leurs délais, leur paie et leur malus
 - `quetes.js` : le moteur des quêtes, et les accords au masculin, au féminin et au neutre
 - `combat.js` : les cinq mercenaires

@@ -1,5 +1,5 @@
 // Le moteur des quêtes. La partie ne garde qu'une liste de passages (p.h) : tout le reste s'en déduit.
-import { QUETES, PASSES, ENDROITS, ZONES } from './histoire.js';
+import { QUETES, PASSES, ENDROITS, ZONES, NIVEAUX } from './histoire.js';
 const voyelle = n => /^[aeiouâàäéèêëîïôöùûüh]/i.test(n), G = { homme: 0, femme: 1, neutre: 2 };
 // Remplace le nom et les accords dans un texte
 export function dire(t, p) {
@@ -20,16 +20,15 @@ export function passer(p, c, d, t = Date.now()) {
   if (N.fin) { p.cours = null; if (s.mor.length >= 3 && !s.fin.ancetre && q !== 'ancetre') commencer(p, 'ancetre', t); return 'fin'; }
   const va = o?.va ?? N.va, f = o ? o.f : N.f; p.cours = { q, n: typeof va === 'function' ? va(s) : va, leg: f ? { ...f, at: t } : null }; return f ? 'route' : 'suite';
 }
-export const ouverte = (z, r) => z === 'ventre' ? '' : z === 'deffence' ? r.mor.length >= 4 && r.f.laissez ? '' : r.mor.length >= 4 ? 'Il te manque un laissez-passer. Une affiche de la Compagnie cherche un porteur.' : 'Il te faut d’abord les quatre premiers morceaux du Cœur.' : r.f.ventre_fini ? '' : 'Pour sortir du Ventre, il faut passer Rambuteau.';
+// Le niveau qui ouvre une quête ou un lieu. r.niv est le niveau du joueur (vide : tout est ouvert)
+const DES = Object.fromEntries(Object.entries(NIVEAUX).flatMap(([n, x]) => x.q || x.z ? [[x.q || x.z, +n]] : [])), tot = (k, r) => (r.niv ?? 99) < (DES[k] || 0);
+export const ouverte = (z, r) => z === 'ventre' ? '' : tot(z, r) ? `La route s’ouvre au niveau ${DES[z]}.` : z === 'deffence' ? r.mor.length >= 4 && r.f.laissez ? '' : r.mor.length >= 4 ? 'Il te manque un laissez-passer. Une affiche de la Compagnie cherche un porteur.' : 'Il te faut d’abord les quatre premiers morceaux du Cœur.' : r.f.ventre_fini ? '' : 'Pour sortir du Ventre, il faut passer Rambuteau.';
 // Les affiches clouées dans la taverne où l'on se trouve
 export function affiches(p, r) {
   const L = []; for (const [id, Q] of Object.entries(QUETES)) { if (Q.auto || r.fin[id]) continue; const ici = Q.z === r.zone || (Q.z === 'partout' && r.f.ventre_fini), vitrine = !ici && Q.aussi === r.zone; if (!ici && !vitrine) continue; const bl = Q.bloc?.(r) || (vitrine ? ouverte(Q.z, r) || `L’affiche vient d’ailleurs. Il faut aller là-bas : ${ZONES[Q.z]?.n || ''}.` : ''); L.push({ id, Q, bl, loin: vitrine && !Q.bloc && !ouverte(Q.z, r) ? Q.z : null }); } return L.sort((a, b) => !!a.bl - !!b.bl || (a.Q.grand || 0) - (b.Q.grand || 0));
 }
-// L'affiche spéciale du moment : une seule histoire à la fois, et seulement quand le joueur a réussi assez de missions
-const DES = { chevre: 3, mur: 5, poele: 8 };
-export function speciales(p, r, M) { if (!p.passe) return []; const L = affiches(p, r).filter(x => !x.bl && M >= (DES[x.id] || 0)); return L.slice(0, 2); }
-// Combien de missions encore avant la prochaine affiche spéciale (0 : aucune n'attend)
-export const attente = (p, r, M) => { if (!p.passe) return 0; const L = affiches(p, r).filter(x => !x.bl && M < (DES[x.id] || 0)).map(x => DES[x.id] - M); return L.length ? Math.min(...L) : 0; };
+// L'affiche spéciale du moment : une seule à la fois, et seulement quand le joueur a le niveau
+export function speciales(p, r) { if (!p.passe) return []; return affiches(p, r).filter(x => !x.bl && !tot(x.id, r)).slice(0, 1); }
 // L'endroit qui va s'éteindre : d'abord dans la zone où l'on est
 export const prochain = (p, r) => { const K = Object.keys(ENDROITS).filter(k => !(p.eteints || []).some(e => e.id === k)); return K.find(k => ENDROITS[k].z === r.zone) || K[0] || null; };
 // Pour les essais : joue l'histoire toute seule jusqu'à un chapitre, en prenant toujours le premier choix possible

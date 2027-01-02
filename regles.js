@@ -50,7 +50,7 @@ export function derive(p, list, today = iso()) {
   for (const s of S) { const w = monday(s.d), W = d.weeks[w] ||= { n: 0, run: 0, street: 0, climb: 0, hike: 0, km: 0, m: 0, f: 0, dp: 0, min: 0, asc: 0, long: 0, j: {}, pts: { force: 0, endurance: 0, maitrise: 0, souffle: 0, agilite: 0 } }; if (s.t === 'autre') continue;
     W.n++; W[s.t]++; W.min += s.dur || 0; W.km += distance(s); W.m += altitude(s); W.f += force(s); W.dp += s.dplus || 0; W.asc += s.t === 'climb' ? nbVoies(s) || Math.round((s.dur || 0) / 8) : 0; W.long = Math.max(W.long, distance(s)); (W.j[s.d] ||= []).push(s.t); const g = gains(s); for (const k in g) W.pts[k] += g[k]; }
   for (const s of jeu) { per[s.d] = (per[s.d] || 0) + 1; d.km += distance(s); d.m += altitude(s); d.f += force(s); if (per[s.d] <= 2) { d.xp += 20 + Math.round(Math.min(s.dur || 0, 150)); const g = gains(s); for (const k in g) d.pts[k] += g[k]; } }
-  d.lvl = 1; let x = d.xp; while (x >= need(d.lvl)) x -= need(d.lvl++); d.into = x; d.need = need(d.lvl);
+  d.xp += p.xpb || 0; d.lvl = 1; let x = d.xp; while (x >= need(d.lvl)) x -= need(d.lvl++); d.into = x; d.need = need(d.lvl);
   d.stat = {}; d.pw = 0; const PS = PASSES[p.passe]?.st || {}; for (const k in d.pts) { d.stat[k] = 1 + (PS[k] || 0) + Math.floor(d.pts[k] / 10 + 1e-6); d.pw += d.stat[k]; } d.muscle = Math.min(.35, (d.stat.force - 1) * .02);
   const wn = monday(today), past = [1, 2, 3, 4, 5, 6].map(i => d.weeks[addDays(wn, -7 * i)]), pleines = past.filter(Boolean), M = f => pleines.length ? pleines.reduce((a, w) => a + f(w), 0) / Math.max(3, pleines.length) : 0;
   d.moy = { km: M(w => w.km), m: M(w => w.m), f: M(w => w.f), dp: M(w => w.dp), n: M(w => w.n), long: Math.max(0, ...pleines.map(w => w.long)), asc: M(w => w.asc), min: M(w => w.min) }; d.gain = {}; for (const k in STATS) d.gain[k] = M(w => w.pts[k]) / 10;
@@ -58,7 +58,7 @@ export function derive(p, list, today = iso()) {
   const MI = p.missions || []; d.malus = MI.reduce((a, m) => a + (m.etat === 'rate' ? m.mal : 0), 0); d.dette = Math.max(0, DETTE + d.malus - (p.verse || 0)); d.retenue = d.dette > DETTE ? .1 : 0; d.week = wn;
   d.W = d.weeks[wn] || { n: 0, run: 0, street: 0, climb: 0, hike: 0, km: 0, m: 0, f: 0, dp: 0, min: 0, asc: 0, long: 0, j: {}, pts: {} }; d.paused = !!p.gel; d.M = (p.base || 0) + MI.filter(m => m.etat === 'gagne').length; d.mult = bonus(p.look); d.mis = MI.filter(m => !m.etat).map(m => suivre(m, jeu, today, p));
   // L'histoire : où en est le héros, et ce qu'il lui reste à faire avant la suite
-  const r = d.r = recit(p), c = p.cours; d.Q = c && !c.rep ? QUETES[c.q] : null; d.N = d.Q?.e[c.n] || null; d.leg = c?.leg ? avancement(c.leg, jeu, p) : null;
+  const r = d.r = recit(p), c = p.cours; r.niv = p.libre ? 99 : d.lvl; d.Q = c && !c.rep ? QUETES[c.q] : null; d.N = d.Q?.e[c.n] || null; d.leg = c?.leg ? avancement(c.leg, jeu, p) : null;
   const pret = !d.leg || d.leg.t >= 1; d.etat = r.fin.assemblee ? 'fin' : !c ? 'taverne' : !pret ? 'route' : c.rep ? 'rallumer' : d.N.boss && !p.boss?.[d.N.boss]?.gagne ? 'boss' : 'lire';
   d.fin = r.fin.assemblee ? Object.keys(FINS).find(k => r.f[k]) : null; const ib = d.N?.boss, B = ib && p.boss?.[ib]; d.boss = d.etat === 'boss' ? { id: ib, ...(B || {}) } : null; d.elan = p.lecture ? 3 : B ? cl(1 + Math.max(0, d.n - B.n) - (B.essais || 0), 0, 3) : 1;
   // L'argent
