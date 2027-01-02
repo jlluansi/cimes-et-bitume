@@ -15,6 +15,6 @@ export function demarrerHorsLigne(dire) {
   navigator.storage?.persist?.().catch(() => {});
   if (!('serviceWorker' in navigator)) return;
   const avait = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(r => { const voir = () => r.update().catch(() => {}); voir(); document.addEventListener('visibilitychange', () => { if (!document.hidden) voir(); }); }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait) dire('Nouvelle version prête. Elle s’affichera à la prochaine ouverture.'); });
 }
